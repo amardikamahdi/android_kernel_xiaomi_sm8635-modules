@@ -15,6 +15,7 @@
 #include <linux/kthread.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
+#include <linux/ratelimit.h>
 #include <linux/sched/clock.h>
 #include <linux/slab.h>
 #include <linux/spinlock.h>
@@ -266,8 +267,10 @@ void mi_disp_feature_event_notify(struct disp_event *event, u8 *payload) {
       continue;
     len = sizeof(struct disp_pending_event) + event->length;
     if (client->event_space < len) {
-      DISP_WARN("Insufficient space %d for event %x len %d\n",
-                client->event_space, event->type, len);
+      if (printk_ratelimit()) {
+        DISP_WARN("Insufficient space %d for event %x len %d\n",
+                  client->event_space, event->type, len);
+      }
       continue;
     }
     notify = kzalloc(len, GFP_ATOMIC);
