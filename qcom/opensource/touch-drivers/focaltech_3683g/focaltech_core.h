@@ -324,6 +324,7 @@ struct fts_ts_data {
 #endif
 	struct notifier_block fb_notif;
 	void *notifier_cookie;
+	struct mutex pm_mutex;
 	struct mutex cmd_update_mutex;
 	int fod_status;
 	bool high_report_rate;
