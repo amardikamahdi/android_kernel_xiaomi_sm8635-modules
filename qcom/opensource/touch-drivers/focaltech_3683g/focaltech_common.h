@@ -192,9 +192,10 @@ struct ts_ic_info {
 		       __LINE__);                                              \
 	} while (0)
 #else /* #if FTS_DEBUG_EN*/
-#define FTS_DEBUG(fmt, args...)
-#define FTS_FUNC_ENTER()
-#define FTS_FUNC_EXIT()
+#define FTS_DEBUG(fmt, args...)                                                \
+	no_printk(KERN_DEBUG "[FTS_TS]%s:" fmt "\n", __func__, ##args)
+#define FTS_FUNC_ENTER() do {} while (0)
+#define FTS_FUNC_EXIT()  do {} while (0)
 #endif
 
 #define FTS_INFO(fmt, args...)                                                 \
