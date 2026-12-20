@@ -45,6 +45,7 @@
 #define BIN_BDF_FILE_NAME		"bdwlan.bin"
 #define BIN_BDF_FILE_NAME_PREFIX	"bdwlan."
 #define REGDB_FILE_NAME			"regdb.bin"
+#define XIAOMI_REGDB_FILE_NAME		"regdb_xiaomi.bin"
 
 #define HW_V1_NUMBER			"v1"
 #ifdef CONFIG_ICNSS2_DEBUG
@@ -1099,7 +1100,7 @@ static int icnss_get_bdf_file_name(struct icnss_priv *priv,
 		}
 		break;
 	case ICNSS_BDF_REGDB:
-		snprintf(filename_tmp, filename_len, REGDB_FILE_NAME);
+		snprintf(filename_tmp, filename_len, XIAOMI_REGDB_FILE_NAME);
 		break;
 	default:
 		icnss_pr_err("Invalid BDF type: %d\n",
@@ -1158,6 +1159,11 @@ int icnss_wlfw_bdf_dnld_send_sync(struct icnss_priv *priv, u32 bdf_type)
 		goto err_req_fw;
 
 	ret = firmware_request_nowarn(&fw_entry, filename, &priv->pdev->dev);
+	if (ret && bdf_type == ICNSS_BDF_REGDB) {
+		icnss_add_fw_prefix_name(priv, filename, REGDB_FILE_NAME);
+		ret = firmware_request_nowarn(&fw_entry, filename,
+					      &priv->pdev->dev);
+	}
 	if (ret) {
 		icnss_pr_err("Failed to load %s: %s ret:%d\n",
 			     icnss_bdf_type_to_str(bdf_type), filename, ret);
