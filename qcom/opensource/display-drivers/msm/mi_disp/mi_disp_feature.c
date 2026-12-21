@@ -267,7 +267,10 @@ void mi_disp_feature_event_notify(struct disp_event *event, u8 *payload) {
       continue;
     len = sizeof(struct disp_pending_event) + event->length;
     if (client->event_space < len) {
-      if (printk_ratelimit()) {
+      static DEFINE_RATELIMIT_STATE(mi_disp_event_rs,
+                                    DEFAULT_RATELIMIT_INTERVAL,
+                                    DEFAULT_RATELIMIT_BURST);
+      if (__ratelimit(&mi_disp_event_rs)) {
         DISP_WARN("Insufficient space %d for event %x len %d\n",
                   client->event_space, event->type, len);
       }
