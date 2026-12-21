@@ -2746,10 +2746,12 @@ exit:
 
 static void fts_update_gesture_state(struct fts_ts_data *ts_data, int bit, bool enable)
 {
+	bool prev_gesture_support;
 	bool want_gesture;
 
 	mutex_lock(&ts_data->pm_mutex);
 	mutex_lock(&ts_data->input_dev->mutex);
+	prev_gesture_support = ts_data->gesture_support;
 	if (enable)
 		ts_data->gesture_status |= 1 << bit;
 	else
@@ -2767,6 +2769,9 @@ static void fts_update_gesture_state(struct fts_ts_data *ts_data, int bit, bool 
 				msecs_to_jiffies(FTS_TIMEOUT_COMERR_PM));
 			if (!ret) {
 				FTS_ERROR("Bus didn't resume from pm, timeout, skip gesture transition");
+				mutex_lock(&ts_data->input_dev->mutex);
+				ts_data->gesture_support = prev_gesture_support;
+				mutex_unlock(&ts_data->input_dev->mutex);
 				mutex_unlock(&ts_data->pm_mutex);
 				return;
 			}
@@ -2774,15 +2779,23 @@ static void fts_update_gesture_state(struct fts_ts_data *ts_data, int bit, bool 
 #endif
 		__pm_stay_awake(ts_data->p_ws);
 		if (!ts_data->need_work_in_suspend && want_gesture) {
-			fts_power_resume(ts_data);
-			fts_enter_normal_fw();
-			if (ts_data->gesture_status & GESTURE_FOD_EN)
-				fts_fod_set_reg(true);
-			fts_gesture_suspend(ts_data);
-			ts_data->need_work_in_suspend = true;
-			fts_irq_enable();
-			if (enable_irq_wake(ts_data->irq))
-				FTS_ERROR("enable_irq_wake(irq:%d) fail", ts_data->irq);
+			int ret = fts_power_resume(ts_data);
+
+			if (ret) {
+				FTS_ERROR("fts_power_resume fail, ret=%d", ret);
+				mutex_lock(&ts_data->input_dev->mutex);
+				ts_data->gesture_support = prev_gesture_support;
+				mutex_unlock(&ts_data->input_dev->mutex);
+			} else {
+				fts_enter_normal_fw();
+				if (ts_data->gesture_status & GESTURE_FOD_EN)
+					fts_fod_set_reg(true);
+				fts_gesture_suspend(ts_data);
+				ts_data->need_work_in_suspend = true;
+				fts_irq_enable();
+				if (enable_irq_wake(ts_data->irq))
+					FTS_ERROR("enable_irq_wake(irq:%d) fail", ts_data->irq);
+			}
 		} else if (ts_data->need_work_in_suspend && !want_gesture) {
 			if (disable_irq_wake(ts_data->irq))
 				FTS_ERROR("disable_irq_wake(irq:%d) fail", ts_data->irq);
