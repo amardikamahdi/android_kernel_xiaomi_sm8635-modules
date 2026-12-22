@@ -1184,7 +1184,6 @@ static int fts_read_parse_touchdata(struct fts_ts_data *ts_data, u8 *touch_buf)
 	else
 		FTS_ERROR("unknown bus type:%d", ts_data->bus_type);
 	if (ret < 0) {
-		FTS_ERROR("unknown BUS type");
 		return TOUCH_ERROR;
 	}
 
